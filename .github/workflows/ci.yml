@@ -10,9 +10,17 @@ jobs:
   lint-and-build:
     runs-on: ubuntu-latest
     steps:
+      # NOTE: GitHub Actions runners cannot clone SHA-256 repositories over HTTPS
+      # (GitHub creates new repos as SHA-256). To fix checkout, set up an SSH
+      # deploy key:
+      #   1. ssh-keygen -t ed25519 -C "deploy-key@stockportfolio" -f ~/.ssh/stockportfolio_deploy
+      #   2. Add the public key (.pub) as a Deploy Key in GitHub repo settings
+      #   3. Add the private key as a secret named SSH_DEPLOY_KEY in GitHub repo settings
+      # Then uncomment the ssh-key line below.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          # ssh-key: ${{ secrets.SSH_DEPLOY_KEY }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
