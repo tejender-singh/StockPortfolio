@@ -1,0 +1,31 @@
+import { NextResponse } from "next/server";
+
+/**
+ * GET /api/quotes?ticker=RELIANCE.NS
+ *
+ * Placeholder for Indian stock quotes (NSE / BSE).
+ *
+ * Ticker conventions:
+ *   NSE: RELIANCE.NS, TCS.NS, HDFCBANK.NS
+ *   BSE:  RELIANCE.BO, TCS.BO
+ *
+ * Wire up your market data provider here (yfinance to start).
+ */
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const ticker = searchParams.get("ticker");
+
+  if (!ticker) {
+    return NextResponse.json({ error: "ticker query param is required" }, { status: 400 });
+  }
+
+  // TODO: implement quote fetch (e.g. yfinance) with caching
+  return NextResponse.json({
+    ticker,
+    exchange: ticker.endsWith(".NS") ? "NSE" : "BSE",
+    price: null,
+    currency: "INR",
+    fetchedAt: null,
+    note: "Implement market data fetch here",
+  });
+}
