@@ -9,18 +9,17 @@ on:
 jobs:
   lint-and-build:
     runs-on: ubuntu-latest
+    # SHA-256 repos can't be cloned by actions/checkout@v4 on GitHub Actions runners,
+    # so we download the repo ZIP via the GitHub API instead (avoids git entirely).
     steps:
-      # NOTE: GitHub Actions runners cannot clone SHA-256 repositories over HTTPS
-      # (GitHub creates new repos as SHA-256). To fix checkout, set up an SSH
-      # deploy key:
-      #   1. ssh-keygen -t ed25519 -C "deploy-key@stockportfolio" -f ~/.ssh/stockportfolio_deploy
-      #   2. Add the public key (.pub) as a Deploy Key in GitHub repo settings
-      #   3. Add the private key as a secret named SSH_DEPLOY_KEY in GitHub repo settings
-      # Then uncomment the ssh-key line below.
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ssh-key: ${{ secrets.SSH_DEPLOY_KEY }}
+      - name: Download repository ZIP
+        run: |
+          curl -sSL -o repo.zip "https://github.com/${{ github.repository }}/archive/refs/heads/${{ github.ref_name }}.zip"
+          unzip -q repo.zip
+          shopt -s dotglob
+          mv ${{ github.repository }}-${{ github.ref_name }}/* .
+          mv ${{ github.repository }}-${{ github.ref_name }}/.* . 2>/dev/null || true
+          rm -rf ${{ github.repository }}-${{ github.ref_name }} repo.zip
 
       - name: Setup Node
         uses: actions/setup-node@v4
