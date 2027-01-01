@@ -1,6 +1,7 @@
+"use client";
+
 import React from "react";
 import { formatINR } from "@/utils/formatters";
-import { StatCard } from "./StatCard";
 
 interface PortfolioSummaryProps {
   totalValue: number;
@@ -11,9 +12,19 @@ interface PortfolioSummaryProps {
   realisedPnL: number;
   /** Stocks held but without a current price. */
   unpriced: string[];
+  holdingCount: number;
+  /** Prices are still being fetched. */
+  pending: boolean;
+  /** When the oldest price shown was fetched. */
+  pricedAt?: number;
+  /** The refresh control. */
+  action: React.ReactNode;
 }
 
-const variantFor = (value: number) => (value >= 0 ? "profit" : "loss");
+const timeFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
+
+const tone = (value: number) => (value >= 0 ? "text-profit" : "text-loss");
+const signed = (value: number) => `${value >= 0 ? "+" : "−"}${formatINR(Math.abs(value))}`;
 
 export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
   totalValue,
@@ -21,39 +32,72 @@ export const PortfolioSummary: React.FC<PortfolioSummaryProps> = ({
   pricedCost,
   realisedPnL,
   unpriced,
+  holdingCount,
+  pending,
+  pricedAt,
+  action,
 }) => {
-  const unrealizedPnL = totalValue - pricedCost;
-  const pnlPercent = pricedCost > 0 ? (unrealizedPnL / pricedCost) * 100 : 0;
+  const unrealisedPnL = totalValue - pricedCost;
+  const percent = pricedCost > 0 ? (unrealisedPnL / pricedCost) * 100 : 0;
   const noPrices = totalCost > 0 && pricedCost === 0;
 
+  const figures = [
+    {
+      label: "Unrealised P&L",
+      value: noPrices ? "—" : signed(unrealisedPnL),
+      note: noPrices ? "" : `${percent >= 0 ? "+" : "−"}${Math.abs(percent).toFixed(2)}%`,
+      className: noPrices ? "" : tone(unrealisedPnL),
+    },
+    { label: "Total cost", value: formatINR(totalCost), note: "", className: "" },
+    { label: "Realised P&L", value: signed(realisedPnL), note: "", className: tone(realisedPnL) },
+  ];
+
   return (
-    <section className="rounded-xl border border-foreground/20 bg-background p-6 shadow-sm">
-      <h3 className="text-sm font-semibold text-foreground mb-4">Summary</h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 tabular-nums">
-        <StatCard label="Total value" value={noPrices ? "—" : formatINR(totalValue)} />
-        <StatCard label="Total cost" value={formatINR(totalCost)} />
-        <StatCard
-          label="Unrealized P&L"
-          value={noPrices ? "—" : formatINR(unrealizedPnL)}
-          variant={noPrices ? "default" : variantFor(unrealizedPnL)}
-        />
-        <StatCard
-          label="P&L %"
-          value={noPrices ? "—" : `${pnlPercent >= 0 ? "+" : ""}${pnlPercent.toFixed(2)}%`}
-          variant={noPrices ? "default" : variantFor(pnlPercent)}
-        />
-        <StatCard
-          label="Realised P&L"
-          value={formatINR(realisedPnL)}
-          variant={variantFor(realisedPnL)}
-        />
+    <section id="summary" aria-labelledby="summary-title" className="scroll-mt-4 rounded-2xl bg-surface p-5 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 id="summary-title" className="text-xl font-semibold">Summary</h2>
+        {action}
       </div>
-      {unpriced.length > 0 && (
-        <p className="mt-3 text-sm text-foreground/70" aria-live="polite">
-          No current price for {unpriced.join(", ")}. Total value and unrealised P&L leave{" "}
-          {unpriced.length === 1 ? "it" : "them"} out.
-        </p>
-      )}
+
+      <div className="mt-6 flex flex-wrap items-start justify-between gap-x-12 gap-y-6 tabular-nums">
+        <dl>
+          <dt className="text-base text-muted">Total value</dt>
+          <dd className="break-words text-4xl font-semibold tracking-tight sm:text-5xl">
+            {noPrices ? "—" : formatINR(totalValue)}
+          </dd>
+        </dl>
+        <dl className="flex flex-wrap gap-x-10 gap-y-4">
+          {figures.map((figure) => (
+            <div key={figure.label}>
+              <dt className="text-base text-muted">{figure.label}</dt>
+              <dd className={`whitespace-nowrap text-2xl font-semibold ${figure.className}`}>
+                {figure.value}
+                {figure.note && <span className="block text-base font-medium">{figure.note}</span>}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div className="mt-6 text-base text-muted" aria-live="polite">
+        {pending ? (
+          <p>Fetching prices…</p>
+        ) : unpriced.length > 0 ? (
+          <details>
+            <summary className="min-h-11 cursor-pointer content-center text-foreground">
+              No price for {unpriced.length} of {holdingCount} stocks
+            </summary>
+            <p>Total value and unrealised P&amp;L leave these out.</p>
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1" translate="no">
+              {unpriced.map((ticker) => (
+                <li key={ticker}>{ticker}</li>
+              ))}
+            </ul>
+          </details>
+        ) : pricedAt ? (
+          <p>Prices fetched {timeFormat.format(pricedAt)}</p>
+        ) : null}
+      </div>
     </section>
   );
 };

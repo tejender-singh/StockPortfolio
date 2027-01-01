@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
-import { PositionsSection } from "./PositionsSection";
+import { RefreshPricesButton } from "./RefreshPricesButton";
 import { PortfolioSummary } from "./PortfolioSummary";
 import { Watchlist } from "./Watchlist";
 import { PortfolioTable } from "./PortfolioTable";
@@ -26,6 +26,8 @@ export const Home: React.FC = () => {
   } = useTransactions();
   const { items: watchlistItems, loading: wlLoading, fetchWatchlist } = useWatchlist();
   const prices = useSelector((state: RootState) => state.prices.prices);
+
+  const [fetchingPrices, setFetchingPrices] = useState(false);
 
   useEffect(() => {
     fetchTransactions();
@@ -62,6 +64,7 @@ export const Home: React.FC = () => {
   let totalCost = 0;
   let pricedCost = 0;
   const unpriced: string[] = [];
+  let pricedAt: number | undefined;
   for (const holding of holdings) {
     const key = formatTickerForYahoo(holding.ticker, holding.exchange as "NSE" | "BSE");
     const price = prices[key]?.price;
@@ -69,6 +72,7 @@ export const Home: React.FC = () => {
     if (price) {
       totalValue += holding.shares * price;
       pricedCost += holding.totalCost;
+      pricedAt = Math.min(pricedAt ?? Infinity, prices[key].fetchedAt);
     } else {
       unpriced.push(holding.ticker);
     }
@@ -76,19 +80,18 @@ export const Home: React.FC = () => {
   const realisedPnL = ledgers.reduce((acc, l) => acc + l.realisedPnL, 0);
 
   return (
-    <div className="min-h-screen bg-background font-sans">
+    <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="max-w-6xl mx-auto px-4 py-8 space-y-8">
-        <PositionsSection tickers={refreshTickers} />
-        <PriceFetcher tickers={refreshTickers} />
+      <main id="main" className="mx-auto w-full max-w-6xl space-y-14 px-4 py-6 sm:px-6 sm:py-8">
+        <PriceFetcher tickers={refreshTickers} onPendingChange={setFetchingPrices} />
         {txLoading || wlLoading ? (
-          <div className="text-sm text-foreground/50 text-center py-4">
+          <div role="status" className="py-16 text-center text-muted">
             Loading…
           </div>
         ) : (
           <>
             {error && (
-              <p className="text-sm text-loss text-center">
+              <p role="alert" className="text-center text-loss">
                 {error}
               </p>
             )}
@@ -98,6 +101,10 @@ export const Home: React.FC = () => {
               pricedCost={pricedCost}
               realisedPnL={realisedPnL}
               unpriced={unpriced}
+              holdingCount={holdings.length}
+              pending={fetchingPrices}
+              pricedAt={pricedAt}
+              action={<RefreshPricesButton tickers={refreshTickers} />}
             />
             <PortfolioTable
               positions={holdings}

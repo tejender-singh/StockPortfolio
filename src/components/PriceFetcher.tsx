@@ -7,9 +7,11 @@ import type { RootState } from "@/store";
 
 interface PriceFetcherProps {
   tickers: string[];
+  /** Told when a fetch starts and ends. */
+  onPendingChange?: (pending: boolean) => void;
 }
 
-export const PriceFetcher: React.FC<PriceFetcherProps> = ({ tickers }) => {
+export const PriceFetcher: React.FC<PriceFetcherProps> = ({ tickers, onPendingChange }) => {
   const dispatch = useDispatch();
   const prices = useSelector((state: RootState) => state.prices.prices);
 
@@ -30,6 +32,7 @@ export const PriceFetcher: React.FC<PriceFetcherProps> = ({ tickers }) => {
         fetchedAt: number;
       }> = {};
 
+      onPendingChange?.(true);
       for (const ticker of tickers) {
         // Skip if already cached
         if (prices[ticker]) continue;
@@ -54,13 +57,14 @@ export const PriceFetcher: React.FC<PriceFetcherProps> = ({ tickers }) => {
       if (mounted && Object.keys(pricesToUpdate).length > 0) {
         dispatch(setPrices({ prices: pricesToUpdate }));
       }
+      if (mounted) onPendingChange?.(false);
     };
 
     fetchPrices();
     return () => {
       mounted = false;
     };
-  }, [tickers, dispatch, prices]);
+  }, [tickers, dispatch, prices, onPendingChange]);
 
   return null;
 };

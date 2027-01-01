@@ -57,9 +57,9 @@ export const Watchlist: React.FC<WatchlistProps> = ({
 
   if (wlLoading) {
     return (
-      <section className="rounded-xl border border-foreground/20 bg-background p-6 shadow-sm">
-        <h3 className="text-sm font-semibold text-foreground mb-4">Watchlist</h3>
-        <div className="text-sm text-foreground/50 text-center py-4">
+      <section id="watchlist" aria-labelledby="watchlist-title" className="scroll-mt-4">
+        <h2 id="watchlist-title" className="mb-4 text-2xl font-semibold">Watchlist</h2>
+        <div role="status" className="py-4 text-muted">
           Loading watchlist…
         </div>
       </section>
@@ -87,16 +87,12 @@ export const Watchlist: React.FC<WatchlistProps> = ({
 
   if (watchlistWithPrices.length === 0) {
     return (
-      <section className="rounded-xl border border-foreground/20 bg-background p-6 shadow-sm">
-        <div className="flex flex-col items-center justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-semibold text-foreground mb-1">Watchlist</h3>
-            <p className="text-sm text-foreground/50">
-              No stocks in watchlist yet. Add your first stock.
-            </p>
-          </div>
+      <section id="watchlist" aria-labelledby="watchlist-title" className="scroll-mt-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+          <h2 id="watchlist-title" className="text-2xl font-semibold">Watchlist</h2>
           <AddToWatchlistButton />
         </div>
+        <p className="text-muted">No stocks in watchlist yet. Add your first stock.</p>
       </section>
     );
   }
@@ -118,41 +114,42 @@ export const Watchlist: React.FC<WatchlistProps> = ({
   };
 
   return (
-    <section className="rounded-xl border border-foreground/20 bg-background p-6 shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-4">
+    <section id="watchlist" aria-labelledby="watchlist-title" className="scroll-mt-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-sm font-semibold text-foreground">Watchlist</h3>
-          <p className="text-xs text-foreground/50">
-            Track stocks you plan to buy
-          </p>
+          <h2 id="watchlist-title" className="text-2xl font-semibold">Watchlist</h2>
+          <p className="text-muted">Stocks you plan to buy</p>
         </div>
         <AddToWatchlistButton />
       </div>
       {error && (
-        <p className="text-sm text-loss text-center mb-4">{error}</p>
+        <p role="alert" className="mb-4 text-loss">{error}</p>
       )}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+      <div role="region" aria-label="Watchlist table" tabIndex={0} className="relative overflow-x-auto">
+        <table aria-labelledby="watchlist-title" className="w-full border-collapse whitespace-nowrap text-left tabular-nums">
           <thead>
-            <tr className="border-b border-foreground/10">
-              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider">
+            <tr className="border-b border-foreground">
+              <th scope="col" className="sticky left-0 bg-background py-2 pr-3 text-sm font-medium text-muted">
                 Stock
               </th>
-              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider text-right">
+              <th scope="col" className="px-3 py-2 text-sm font-medium text-muted text-right">
                 Exchange
               </th>
-              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider text-right">
-                Current Price
+              <th scope="col" className="px-3 py-2 text-sm font-medium text-muted text-right">
+                Price
               </th>
-              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider text-right">
-                Target Buy Price
+              <th scope="col" className="px-3 py-2 text-sm font-medium text-muted text-right">
+                Target buy price
               </th>
-              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider text-right">
-                Actions
+              <th scope="col" className="px-3 py-2 text-sm font-medium text-muted">
+                Status
+              </th>
+              <th scope="col" className="px-3 py-2">
+                <span className="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-foreground/10">
+          <tbody className="divide-y divide-line">
             {watchlistWithPrices.map((item) => {
               const dbItem = itemsToUse.find(
                 (i) => i.ticker === item.ticker && i.exchange === item.exchange
@@ -160,26 +157,33 @@ export const Watchlist: React.FC<WatchlistProps> = ({
               return (
                 <tr
                   key={`${item.ticker}.${item.exchange}`}
-                  className={`hover:bg-foreground/3 transition-colors ${
-                    item.belowTarget ? "bg-loss/10" : ""
-                  }`}
+                  className={item.belowTarget ? "bg-[#fbeaec]" : "bg-background"}
                 >
-                  <td className="py-3 text-sm font-medium text-foreground">
+                  <th scope="row" className="sticky left-0 bg-inherit py-1.5 pr-3 font-semibold">
                     {item.ticker}
-                  </td>
-                  <td className="py-3 text-sm text-right text-foreground/70">
+                  </th>
+                  <td className="px-3 py-1.5 text-right">
                     {item.exchange}
                   </td>
-                  <td className="py-3 text-sm text-right text-foreground/70">
-                    {formatINR(item.currentPrice)} {item.currency}
+                  <td className="px-3 py-1.5 text-right">
+                    {item.currentPrice ? formatINR(item.currentPrice) : "—"}
+                    {item.currentPrice && item.currency !== "INR" ? ` ${item.currency}` : null}
                   </td>
-                  <td className="py-3 text-sm text-right text-foreground/70">
+                  <td className="px-3 py-1.5 text-right">
                     {item.buy_price ? formatINR(item.buy_price) : "—"}
                   </td>
-                  <td className="py-3 text-right">
+                  <td className="px-3 py-1.5 text-muted">
+                    {!item.buy_price || !item.currentPrice
+                      ? "—"
+                      : item.belowTarget
+                        ? "Above target"
+                        : "At or below target"}
+                  </td>
+                  <td className="py-1.5 text-right">
                     <button
                       onClick={() => handleEdit(dbItem!)}
-                      className="text-xs font-medium text-action hover:text-action/90 underline"
+                      aria-label={`Edit target price for ${item.ticker}`}
+                      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg px-3 font-medium text-action underline hover:bg-surface sm:min-h-9"
                     >
                       Edit
                     </button>
@@ -192,9 +196,13 @@ export const Watchlist: React.FC<WatchlistProps> = ({
       </div>
       {editingItem && (
         <EditWatchlistModal
+          key={editingItem.id}
           open={editOpen}
           item={editingItem}
-          onClose={() => setEditOpen(false)}
+          onClose={() => {
+            setEditOpen(false);
+            setEditingItem(null);
+          }}
           onSave={handleSave}
           loading={wlLoading}
         />

@@ -23,9 +23,9 @@ export const AddTransactionButton: React.FC<AddTransactionButtonProps> = ({ onAd
     <div>
       <button
         onClick={() => setOpen(true)}
-        className="inline-flex items-center justify-center gap-2 rounded-md border border-foreground/20 bg-action px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-action/90 transition-all"
+        className="btn btn-primary"
       >
-        + Add Transaction
+        Add transaction
       </button>
       <TransactionModal
         open={open}

@@ -1,16 +1,24 @@
 @import "tailwindcss";
 
+
 :root {
-  --background: #F7F7F9;
+  --background: #ffffff;
+  --surface: #f2f4f6;
   --foreground: #121420;
-  --action: #01BAEF;
-  --profit: #49A078;
-  --loss: #D64550;
+  --muted: #50566a;
+  --line: #d9dde4;
+  --action: #0a5c86;
+  --profit: #1c7450;
+  --loss: #b42331;
+  color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
   --color-action: var(--action);
   --color-profit: var(--profit);
   --color-loss: var(--loss);
@@ -22,4 +30,39 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
+  }
+
+  a,
+  button,
+  summary {
+    touch-action: manipulation;
+  }
+
+  a,
+  button {
+    transition:
+      background-color 150ms,
+      color 150ms;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-center text-base font-medium disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-action text-white hover:bg-foreground;
+  }
+  .btn-secondary {
+    @apply border border-line bg-background text-foreground hover:bg-surface;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-lg border border-line bg-background px-3 text-base text-foreground focus:border-action;
+  }
 }

@@ -33,16 +33,20 @@ const columns: {
   alignRight?: boolean;
   className?: string;
 }[] = [
-  { id: "stock", label: "Stock", first: "asc" },
+  { id: "stock", label: "Stock", first: "asc", className: "sticky left-0 z-10 bg-background" },
   { id: "exchange", label: "Exchange", first: "asc", alignRight: true },
-  { id: "shares", label: "Shares", first: "desc", className: "pl-6" },
-  { id: "avgCost", label: "Avg Cost", first: "desc", alignRight: true },
-  { id: "price", label: "Current Price", first: "desc", alignRight: true },
-  { id: "value", label: "Total Value", first: "desc", alignRight: true },
-  { id: "totalPnl", label: "Total P&L", first: "desc", alignRight: true },
-  { id: "todayPnl", label: "Today P&L", first: "desc", alignRight: true },
+  { id: "shares", label: "Shares", first: "desc", alignRight: true },
+  { id: "avgCost", label: "Avg cost", first: "desc", alignRight: true },
+  { id: "price", label: "Price", first: "desc", alignRight: true },
+  { id: "value", label: "Value", first: "desc", alignRight: true },
+  { id: "totalPnl", label: "P&L", first: "desc", alignRight: true },
+  { id: "todayPnl", label: "Today", first: "desc", alignRight: true },
 ];
 const columnIds = columns.map((c) => c.id);
+
+// The rupee sign already says INR; name only other currencies.
+const money = (value: number, currency: string) =>
+  currency === "INR" ? formatINR(value) : `${formatINR(value)} ${currency}`;
 
 interface PortfolioTableProps extends AddTransactionButtonProps {
   positions: StockLedger[];
@@ -96,33 +100,40 @@ export const PortfolioTable: React.FC<PortfolioTableProps> = ({
     ? sortRows(tableRows, sortValue[sort.column], sort.direction)
     : tableRows;
 
+  const heading = (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+      <h2 id="portfolio-title" className="text-2xl font-semibold">
+        Portfolio
+        {" "}
+        {positions.length > 0 && (
+          <span className="ml-2 text-base font-normal text-muted">{positions.length} stocks</span>
+        )}
+      </h2>
+      <AddTransactionButton onAdd={onAdd} saving={saving} />
+    </div>
+  );
+
   if (positions.length === 0) {
     return (
-      <section className="rounded-xl border border-foreground/20 bg-background p-6 shadow-sm">
-        <h3 className="text-sm font-semibold text-foreground mb-4">Portfolio</h3>
-        <p className="text-sm text-foreground/50 mb-4">
+      <section id="portfolio" aria-labelledby="portfolio-title" className="scroll-mt-4">
+        {heading}
+        <p className="text-muted">
           {closed.length > 0
             ? "No open positions."
             : "No positions yet. Add your first transaction to get started."}
         </p>
-        <AddTransactionButton onAdd={onAdd} saving={saving} />
         {closed.length > 0 && <ClosedPositions closed={closed} />}
       </section>
     );
   }
 
   return (
-    <section className="rounded-xl border border-foreground/20 bg-background p-6 shadow-sm">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-4">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground">Portfolio</h3>
-        </div>
-        <AddTransactionButton onAdd={onAdd} saving={saving} />
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse tabular-nums">
+    <section id="portfolio" aria-labelledby="portfolio-title" className="scroll-mt-4">
+      {heading}
+      <div role="region" aria-label="Portfolio table" tabIndex={0} className="relative overflow-x-auto">
+        <table aria-labelledby="portfolio-title" className="w-full border-collapse whitespace-nowrap text-left tabular-nums">
           <thead>
-            <tr className="border-b border-foreground/10">
+            <tr className="border-b border-foreground">
               {columns.map(({ id, first, ...column }) => (
                 <SortableHeader
                   key={id}
@@ -133,15 +144,15 @@ export const PortfolioTable: React.FC<PortfolioTableProps> = ({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-foreground/10">
+          <tbody className="divide-y divide-line">
             {sortedRows.map((row) => {
               const { pos, key, currentPrice, currency, value, totalPnLPercent, todayPnLPercent } = row;
               const open = rows.isOpen(key);
 
               return (
                 <React.Fragment key={key}>
-                <tr className="hover:bg-foreground/3 transition-colors">
-                  <td className="py-3 text-sm font-medium text-foreground">
+                <tr className="group hover:bg-surface">
+                  <th scope="row" className="sticky left-0 bg-background py-1.5 pr-3 font-semibold group-hover:bg-surface">
                     <div className="flex items-center gap-1">
                       <ExpandButton
                         open={open}
@@ -154,26 +165,26 @@ export const PortfolioTable: React.FC<PortfolioTableProps> = ({
                         <span className="whitespace-nowrap text-xs text-loss">⚠ Sold more than held</span>
                       )}
                     </div>
-                  </td>
-                  <td className="py-3 text-sm text-right text-foreground/70">
+                  </th>
+                  <td className="px-3 py-1.5 text-right text-muted">
                     {pos.exchange}
                   </td>
-                  <td className="py-3 pl-6 text-sm text-foreground/70">
+                  <td className="px-3 py-1.5 text-right">
                     {pos.shares}
                   </td>
-                  <td className="py-3 text-sm text-right text-foreground/70">
-                    {formatINR(pos.avgCost)} {currency}
+                  <td className="px-3 py-1.5 text-right text-muted">
+                    {money(pos.avgCost, currency)}
                   </td>
-                  <td className="py-3 text-sm text-right text-foreground/70">
-                    {currentPrice ? `${formatINR(currentPrice)} ${currency}` : "—"}
+                  <td className="px-3 py-1.5 text-right text-muted">
+                    {currentPrice ? money(currentPrice, currency) : "—"}
                   </td>
-                  <td className="py-3 text-sm text-right font-semibold text-foreground">
-                    {value === undefined ? "—" : `${formatINR(value)} ${currency}`}
+                  <td className="px-3 py-1.5 text-right font-semibold">
+                    {value === undefined ? "—" : money(value, currency)}
                   </td>
-                  <td className={`py-3 text-sm text-right font-semibold ${totalPnLPercent === undefined ? "text-foreground/50" : totalPnLPercent >= 0 ? "text-profit" : "text-loss"}`}>
+                  <td className={`px-3 py-1.5 text-right font-semibold ${totalPnLPercent === undefined ? "text-muted" : totalPnLPercent >= 0 ? "text-profit" : "text-loss"}`}>
                     {totalPnLPercent === undefined ? "—" : `${totalPnLPercent >= 0 ? "+" : ""}${totalPnLPercent.toFixed(2)}%`}
                   </td>
-                  <td className={`py-3 text-sm text-right font-semibold ${todayPnLPercent === undefined ? "text-foreground/50" : todayPnLPercent >= 0 ? "text-profit" : "text-loss"}`}>
+                  <td className={`px-3 py-1.5 text-right font-semibold ${todayPnLPercent === undefined ? "text-muted" : todayPnLPercent >= 0 ? "text-profit" : "text-loss"}`}>
                     {todayPnLPercent === undefined ? "—" : `${todayPnLPercent >= 0 ? "+" : ""}${todayPnLPercent.toFixed(2)}%`}
                   </td>
                 </tr>
