@@ -10,12 +10,14 @@ import { Watchlist } from "./Watchlist";
 import { PortfolioTable } from "./PortfolioTable";
 import { PriceFetcher } from "./PriceFetcher";
 import { useTransactions } from "@/hooks/useTransactions";
+import { useWatchlist } from "@/hooks/useWatchlist";
 import { computeHoldings } from "@/hooks/useTransactions";
 import { formatTickerForYahoo } from "@/utils/tickers";
 import type { RootState } from "@/store";
 
 export const Home: React.FC = () => {
   const { transactions, loading: txLoading, error, fetchTransactions } = useTransactions();
+  const { items: watchlistItems, loading: wlLoading, fetchWatchlist } = useWatchlist();
   const prices = useSelector((state: RootState) => state.prices.prices);
 
   const [holdings, setHoldings] = useState<{
@@ -31,11 +33,15 @@ export const Home: React.FC = () => {
   }, [fetchTransactions]);
 
   useEffect(() => {
+    fetchWatchlist();
+  }, [fetchWatchlist]);
+
+  useEffect(() => {
     const computed = computeHoldings(transactions);
     setHoldings(computed);
   }, [transactions]);
 
-  const uniqueTickers = useMemo(
+  const portfolioTickers = useMemo(
     () =>
       [...new Set(
         transactions
@@ -43,6 +49,19 @@ export const Home: React.FC = () => {
           .map((tx) => formatTickerForYahoo(tx.ticker, tx.exchange as 'NSE' | 'BSE'))
       )],
     [transactions]
+  );
+
+  const watchlistTickers = useMemo(
+    () =>
+      watchlistItems.map((item) =>
+        formatTickerForYahoo(item.ticker, item.exchange as "NSE" | "BSE")
+      ),
+    [watchlistItems]
+  );
+
+  const refreshTickers = useMemo(
+    () => [...new Set([...portfolioTickers, ...watchlistTickers])],
+    [portfolioTickers, watchlistTickers]
   );
 
   const totalValue = holdings.reduce((acc, pos) => {
@@ -58,11 +77,11 @@ export const Home: React.FC = () => {
     <div className="min-h-screen bg-background font-sans">
       <Header />
       <main className="max-w-6xl mx-auto px-4 py-8 space-y-8">
-        <PositionsSection />
-        <PriceFetcher tickers={uniqueTickers} />
-        {txLoading ? (
+        <PositionsSection tickers={refreshTickers} />
+        <PriceFetcher tickers={refreshTickers} />
+        {txLoading || wlLoading ? (
           <div className="text-sm text-foreground/50 text-center py-4">
-            Loading transactions…
+            Loading…
           </div>
         ) : (
           <>
@@ -73,7 +92,7 @@ export const Home: React.FC = () => {
             )}
             <PortfolioSummary totalValue={totalValue} totalCost={totalCost} />
             <PortfolioTable positions={holdings} />
-            <Watchlist />
+            <Watchlist items={watchlistItems} />
           </>
         )}
       </main>

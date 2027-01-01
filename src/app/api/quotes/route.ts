@@ -9,12 +9,12 @@ import { getExchangeFromTicker } from "@/utils/tickers";
  * Ticker conventions:
  *   NSE: RELIANCE.NS, TCS.NS, HDFCBANK.NS
  *   BSE:  RELIANCE.BO, TCS.BO
+ *
+ * Yahoo Finance occasionally returns prices in USD for Indian tickers.
+ * When that happens, we convert to INR using the live USDINR=X rate.
  */
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-
-// Approximate USD → INR rate. Yahoo Finance occasionally returns USD for Indian
-// tickers; NSE/BSE trade in INR. Update this or fetch from a forex API in production.
-const USD_TO_INR = 83.50;
+const QUOTE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const FOREX_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 interface QuoteCacheEntry {
   price: number;
@@ -23,12 +23,18 @@ interface QuoteCacheEntry {
   fetchedAt: number;
 }
 
+interface ForexCacheEntry {
+  rate: number;
+  fetchedAt: number;
+}
+
 const quoteCache = new Map<string, QuoteCacheEntry>();
+const forexCache = new Map<string, ForexCacheEntry>();
 
 function getCachedQuote(ticker: string): QuoteCacheEntry | null {
   const entry = quoteCache.get(ticker);
   if (!entry) return null;
-  if (Date.now() - entry.fetchedAt > CACHE_TTL_MS) {
+  if (Date.now() - entry.fetchedAt > QUOTE_CACHE_TTL_MS) {
     quoteCache.delete(ticker);
     return null;
   }
@@ -39,7 +45,21 @@ function setCachedQuote(ticker: string, entry: QuoteCacheEntry) {
   quoteCache.set(ticker, entry);
 }
 
-async function fetchYahooFinanceQuote(ticker: string) {
+function getCachedForexRate(pair: string): ForexCacheEntry | null {
+  const entry = forexCache.get(pair);
+  if (!entry) return null;
+  if (Date.now() - entry.fetchedAt > FOREX_CACHE_TTL_MS) {
+    forexCache.delete(pair);
+    return null;
+  }
+  return entry;
+}
+
+function setCachedForexRate(pair: string, entry: ForexCacheEntry) {
+  forexCache.set(pair, entry);
+}
+
+async function fetchYahooFinanceJson(ticker: string) {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}`;
 
   const res = await fetch(url, {
@@ -53,7 +73,41 @@ async function fetchYahooFinanceQuote(ticker: string) {
     throw new Error(`Yahoo Finance returned ${res.status}`);
   }
 
-  const json = await res.json();
+  return res.json();
+}
+
+async function fetchUsdToInrRate(): Promise<number> {
+  const pair = "USDINR=X";
+  const cached = getCachedForexRate(pair);
+  if (cached) return cached.rate;
+
+  try {
+    const json = await fetchYahooFinanceJson(pair);
+    const result = json.chart?.result?.[0];
+    if (!result) {
+      throw new Error(`No forex data for ${pair}`);
+    }
+
+    const meta = result.meta;
+    const rate = meta.regularMarketPrice ?? meta.previousClose ?? 0;
+    if (rate <= 0) {
+      throw new Error(`Invalid forex rate for ${pair}: ${rate}`);
+    }
+
+    setCachedForexRate(pair, { rate, fetchedAt: Date.now() });
+    return rate;
+  } catch (error) {
+    // If forex fetch fails, fall back to cached rate if available, else throw
+    const fallback = getCachedForexRate(pair);
+    if (fallback) return fallback.rate;
+    throw error;
+  }
+}
+
+async function fetchYahooFinanceQuote(ticker: string) {
+  const usdToInr = await fetchUsdToInrRate();
+
+  const json = await fetchYahooFinanceJson(ticker);
   const result = json.chart?.result?.[0];
   if (!result) {
     throw new Error(`No quote data for ${ticker}`);
@@ -66,8 +120,8 @@ async function fetchYahooFinanceQuote(ticker: string) {
 
   // Yahoo Finance occasionally returns USD for Indian tickers. NSE/BSE trade in INR.
   if (currency === "USD") {
-    price = price * USD_TO_INR;
-    previousClose = previousClose * USD_TO_INR;
+    price = price * usdToInr;
+    previousClose = previousClose * usdToInr;
     currency = "INR";
   }
 
@@ -83,19 +137,22 @@ export async function GET(request: Request) {
   }
 
   const exchange = getExchangeFromTicker(ticker);
+  const refresh = searchParams.get("refresh") === "true";
 
-  // Return cached quote if available
-  const cached = getCachedQuote(ticker);
-  if (cached) {
-    return NextResponse.json({
-      ticker,
-      exchange,
-      price: cached.price,
-      previousClose: cached.previousClose,
-      currency: cached.currency,
-      fetchedAt: cached.fetchedAt,
-      source: "cache",
-    });
+  // Return cached quote if available (unless refresh is requested)
+  if (!refresh) {
+    const cached = getCachedQuote(ticker);
+    if (cached) {
+      return NextResponse.json({
+        ticker,
+        exchange,
+        price: cached.price,
+        previousClose: cached.previousClose,
+        currency: cached.currency,
+        fetchedAt: cached.fetchedAt,
+        source: "cache",
+      });
+    }
   }
 
   try {

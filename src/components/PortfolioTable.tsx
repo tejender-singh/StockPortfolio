@@ -4,6 +4,7 @@ import React from "react";
 import { useSelector } from "react-redux";
 import { formatINR } from "@/utils/formatters";
 import { formatTickerForYahoo } from "@/utils/tickers";
+import { AddTransactionButton } from "./AddTransactionButton";
 import type { RootState } from "@/store";
 
 interface PortfolioTableProps {
@@ -34,13 +35,21 @@ export const PortfolioTable: React.FC<PortfolioTableProps> = ({
 
   return (
     <section className="rounded-xl border border-foreground/20 bg-background p-6 shadow-sm">
-      <h3 className="text-sm font-semibold text-foreground mb-4">Portfolio</h3>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-4">
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">Portfolio</h3>
+        </div>
+        <AddTransactionButton />
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-foreground/10">
               <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider">
                 Stock
+              </th>
+              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider text-right">
+                Exchange
               </th>
               <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider">
                 Shares
@@ -68,6 +77,7 @@ export const PortfolioTable: React.FC<PortfolioTableProps> = ({
               const market = prices[key];
               const currentPrice = market?.price ?? 0;
               const previousClose = market?.previousClose ?? currentPrice;
+              const currency = market?.currency ?? "INR";
 
               const totalValue = pos.shares * currentPrice;
               const totalPnLPercent =
@@ -85,24 +95,27 @@ export const PortfolioTable: React.FC<PortfolioTableProps> = ({
                   className="hover:bg-foreground/3 transition-colors"
                 >
                   <td className="py-3 text-sm font-medium text-foreground">
-                    {pos.ticker} ({pos.exchange})
+                    {pos.ticker}
+                  </td>
+                  <td className="py-3 text-sm text-right text-foreground/70">
+                    {pos.exchange}
                   </td>
                   <td className="py-3 text-sm text-foreground/70">
                     {pos.shares}
                   </td>
                   <td className="py-3 text-sm text-right text-foreground/70">
-                    {formatINR(pos.avgCost)}
+                    {formatINR(pos.avgCost)} {currency}
                   </td>
                   <td className="py-3 text-sm text-right text-foreground/70">
-                    {formatINR(currentPrice)}
+                    {formatINR(currentPrice)} {currency}
                   </td>
                   <td className="py-3 text-sm text-right font-semibold text-foreground">
-                    {formatINR(totalValue)}
+                    {formatINR(totalValue)} {currency}
                   </td>
-                  <td className="py-3 text-sm text-right font-semibold">
+                  <td className={`py-3 text-sm text-right font-semibold ${totalPnLPercent >= 0 ? "text-profit" : "text-loss"}`}>
                     {totalPnLPercent >= 0 ? "+" : ""}{totalPnLPercent.toFixed(2)}%
                   </td>
-                  <td className="py-3 text-sm text-right font-semibold">
+                  <td className={`py-3 text-sm text-right font-semibold ${todayPnLPercent >= 0 ? "text-profit" : "text-loss"}`}>
                     {todayPnLPercent >= 0 ? "+" : ""}{todayPnLPercent.toFixed(2)}%
                   </td>
                 </tr>

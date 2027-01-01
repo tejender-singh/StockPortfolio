@@ -1,0 +1,142 @@
+"use client";
+
+import React, { useState } from "react";
+
+interface WatchlistModalProps {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (item: {
+    ticker: string;
+    exchange: string;
+    buy_price: number | null;
+  }) => Promise<void>;
+  loading: boolean;
+}
+
+export const WatchlistModal: React.FC<WatchlistModalProps> = ({
+  open,
+  onClose,
+  onSubmit,
+  loading,
+}) => {
+  const [ticker, setTicker] = useState("");
+  const [exchange, setExchange] = useState("NSE");
+  const [buyPrice, setBuyPrice] = useState("");
+  const [formError, setFormError] = useState("");
+
+  if (!open) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError("");
+
+    if (!ticker) {
+      setFormError("Stock symbol is required");
+      return;
+    }
+
+    const buyPriceNum = buyPrice === "" ? null : Number(buyPrice);
+    if (buyPrice !== "" && (!buyPriceNum || buyPriceNum <= 0)) {
+      setFormError("Buy price must be greater than 0");
+      return;
+    }
+
+    try {
+      await onSubmit({
+        ticker: ticker.toUpperCase(),
+        exchange,
+        buy_price: buyPriceNum,
+      });
+      setTicker("");
+      setBuyPrice("");
+      setExchange("NSE");
+      onClose();
+    } catch {
+      setFormError("Failed to add to watchlist. Try again.");
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className="fixed inset-0 bg-black/40 backdrop-blur-md"
+        onClick={onClose}
+      />
+      <div className="relative bg-background rounded-xl border border-foreground/20 p-6 shadow-lg w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300 backdrop-blur-none">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-bold text-foreground">Add to Watchlist</h2>
+          <button
+            onClick={onClose}
+            className="text-foreground/40 hover:text-foreground transition-colors"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {formError && (
+            <p className="text-sm text-loss">{formError}</p>
+          )}
+
+          <div>
+            <label className="block text-xs font-medium text-foreground/70 mb-1">
+              Stock Symbol
+            </label>
+            <input
+              type="text"
+              className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
+              placeholder="e.g. RELIANCE"
+              value={ticker}
+              onChange={(e) => setTicker(e.target.value)}
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-foreground/70 mb-1">
+              Exchange
+            </label>
+            <select
+              className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
+              value={exchange}
+              onChange={(e) => setExchange(e.target.value as "NSE" | "BSE")}
+            >
+              <option value="NSE">NSE</option>
+              <option value="BSE">BSE</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-foreground/70 mb-1">
+              Target Buy Price (₹) — optional
+            </label>
+            <p className="text-xs text-foreground/40 mb-1">
+              The price at which you plan to buy this stock
+            </p>
+            <input
+              type="number"
+              step="0.01"
+              className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
+              placeholder="0.00"
+              value={buyPrice}
+              onChange={(e) => setBuyPrice(e.target.value)}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded bg-action px-4 py-2 text-white font-medium shadow-sm hover:bg-action/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+          >
+            {loading ? "Adding…" : "Add to Watchlist"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};

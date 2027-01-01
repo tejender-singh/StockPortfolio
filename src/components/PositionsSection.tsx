@@ -1,7 +1,13 @@
 import React from "react";
-import { AddTransactionButton } from "./AddTransactionButton";
+import { RefreshPricesButton } from "./RefreshPricesButton";
 
-export const PositionsSection: React.FC = () => (
+interface PositionsSectionProps {
+  tickers: string[];
+}
+
+export const PositionsSection: React.FC<PositionsSectionProps> = ({
+  tickers,
+}) => (
   <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
     <div>
       <h2 className="text-xl font-semibold text-foreground">Positions</h2>
@@ -9,6 +15,6 @@ export const PositionsSection: React.FC = () => (
         Track your NSE & BSE holdings, average cost, and profit/loss.
       </p>
     </div>
-    <AddTransactionButton />
+    <RefreshPricesButton tickers={tickers} />
   </section>
 );
