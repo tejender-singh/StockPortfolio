@@ -4,14 +4,65 @@ import { getExchangeFromTicker } from "@/utils/tickers";
 /**
  * GET /api/quotes?ticker=RELIANCE.NS
  *
- * Placeholder for Indian stock quotes (NSE / BSE).
+ * Fetches live quotes for Indian stocks (NSE / BSE) from Yahoo Finance.
  *
  * Ticker conventions:
  *   NSE: RELIANCE.NS, TCS.NS, HDFCBANK.NS
  *   BSE:  RELIANCE.BO, TCS.BO
- *
- * Wire up your market data provider here (yfinance to start).
  */
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+interface QuoteCacheEntry {
+  price: number;
+  previousClose: number;
+  currency: string;
+  fetchedAt: number;
+}
+
+const quoteCache = new Map<string, QuoteCacheEntry>();
+
+function getCachedQuote(ticker: string): QuoteCacheEntry | null {
+  const entry = quoteCache.get(ticker);
+  if (!entry) return null;
+  if (Date.now() - entry.fetchedAt > CACHE_TTL_MS) {
+    quoteCache.delete(ticker);
+    return null;
+  }
+  return entry;
+}
+
+function setCachedQuote(ticker: string, entry: QuoteCacheEntry) {
+  quoteCache.set(ticker, entry);
+}
+
+async function fetchYahooFinanceQuote(ticker: string) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}`;
+
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+    },
+    next: { revalidate: 300 }, // Next.js ISR fallback cache: 5 min
+  });
+
+  if (!res.ok) {
+    throw new Error(`Yahoo Finance returned ${res.status}`);
+  }
+
+  const json = await res.json();
+  const result = json.chart?.result?.[0];
+  if (!result) {
+    throw new Error(`No quote data for ${ticker}`);
+  }
+
+  const meta = result.meta;
+  const price = meta.regularMarketPrice ?? meta.previousClose ?? 0;
+  const previousClose = meta.previousClose ?? price;
+  const currency = meta.currency ?? "INR";
+
+  return { price, previousClose, currency };
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const ticker = searchParams.get("ticker");
@@ -20,15 +71,48 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "ticker query param is required" }, { status: 400 });
   }
 
-  // TODO: implement quote fetch (e.g. yfinance) with caching
-  // previousClose is included for today's P&L calculation
-  return NextResponse.json({
-    ticker,
-    exchange: getExchangeFromTicker(ticker),
-    price: null,
-    previousClose: null,
-    currency: "INR",
-    fetchedAt: null,
-    note: "Implement market data fetch here",
-  });
+  const exchange = getExchangeFromTicker(ticker);
+
+  // Return cached quote if available
+  const cached = getCachedQuote(ticker);
+  if (cached) {
+    return NextResponse.json({
+      ticker,
+      exchange,
+      price: cached.price,
+      previousClose: cached.previousClose,
+      currency: cached.currency,
+      fetchedAt: cached.fetchedAt,
+      source: "cache",
+    });
+  }
+
+  try {
+    const quote = await fetchYahooFinanceQuote(ticker);
+    const entry: QuoteCacheEntry = {
+      price: quote.price,
+      previousClose: quote.previousClose,
+      currency: quote.currency,
+      fetchedAt: Date.now(),
+    };
+    setCachedQuote(ticker, entry);
+
+    return NextResponse.json({
+      ticker,
+      exchange,
+      price: quote.price,
+      previousClose: quote.previousClose,
+      currency: quote.currency,
+      fetchedAt: entry.fetchedAt,
+      source: "yahoo",
+    });
+  } catch (error) {
+    return NextResponse.json(
+      {
+        error: `Failed to fetch quote for ${ticker}`,
+        detail: error instanceof Error ? error.message : String(error),
+      },
+      { status: 502 },
+    );
+  }
 }
