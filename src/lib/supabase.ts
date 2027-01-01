@@ -1,13 +1,13 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-let supabaseInstance: any = null;
+let supabaseInstance: SupabaseClient | null = null;
 
 /**
  * Lazily creates the Supabase browser client. Throws only when called at runtime
  * without env vars — not at import time — so Next.js builds can run in CI
  * without Supabase credentials present.
  */
-export function getSupabase(): any {
+export function getSupabase(): SupabaseClient {
   if (!supabaseInstance) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

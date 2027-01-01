@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     .from("watchlist")
     .upsert(
       [{ ticker: ticker.toUpperCase(), exchange, buy_price: buy_price ?? null }],
-      { onConflict: ["ticker", "exchange"] }
+      { onConflict: "ticker,exchange" }
     )
     .select()
     .single();
