@@ -22,8 +22,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   onSubmit,
   loading,
 }) => {
-  if (!open) return null;
-
   const [ticker, setTicker] = useState("");
   const [exchange, setExchange] = useState("NSE");
   const [type, setType] = useState<"BUY" | "SELL">("BUY");
@@ -31,6 +29,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [price, setPrice] = useState("");
   const [date, setDate] = useState("");
   const [formError, setFormError] = useState("");
+
+  if (!open) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

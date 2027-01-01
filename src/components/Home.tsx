@@ -13,18 +13,7 @@ import { getExchangeFromTicker } from "@/utils/tickers";
 
 export const Home: React.FC = () => {
   const { transactions, loading: txLoading, error, fetchTransactions } = useTransactions();
-  const [positions, setPositions] = useState<{
-    ticker: string;
-    exchange: string;
-    shares: number;
-    avgCost: number;
-    totalCost: number;
-    currentPrice: number;
-    totalValue: number;
-    totalPnLPercent: number;
-    todayPnLPercent: number;
-  }[]>([]);
-  const [pricesLoading, setPricesLoading] = useState(false);
+  const [prices, setPrices] = useState<Record<string, { price: number; previousClose: number }>>({});
 
   useEffect(() => {
     fetchTransactions();
@@ -32,24 +21,23 @@ export const Home: React.FC = () => {
 
   useEffect(() => {
     if (transactions.length === 0) {
-      setPositions([]);
       return;
     }
 
-    setPricesLoading(true);
     const tickers = transactions
       .filter((tx) => tx.type === "BUY")
       .map((tx) => `${tx.ticker}.${getExchangeFromTicker(tx.ticker)}`);
     const uniqueTickers = [...new Set(tickers)];
 
+    let mounted = true;
     const fetchPrices = async () => {
-      const prices: Record<string, { price: number; previousClose: number }> = {};
+      const fetchedPrices: Record<string, { price: number; previousClose: number }> = {};
       for (const ticker of uniqueTickers) {
         try {
           const res = await fetch(`/api/quotes?ticker=${ticker}`);
           if (res.ok) {
             const json = await res.json();
-            prices[ticker] = {
+            fetchedPrices[ticker] = {
               price: json.price ?? 0,
               previousClose: json.previousClose ?? json.price ?? 0,
             };
@@ -58,13 +46,18 @@ export const Home: React.FC = () => {
           // skip failed fetches
         }
       }
-      const computed = computePositions(transactions, prices);
-      setPositions(computed);
-      setPricesLoading(false);
+      if (mounted) {
+        setPrices(fetchedPrices);
+      }
     };
 
     fetchPrices();
+    return () => {
+      mounted = false;
+    };
   }, [transactions]);
+
+  const positions = computePositions(transactions, prices);
 
   const totalValue = positions.reduce((acc, pos) => acc + pos.totalValue, 0);
   const totalCost = positions.reduce((acc, pos) => acc + pos.totalCost, 0);
