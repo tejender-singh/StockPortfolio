@@ -25,6 +25,14 @@ export interface Position {
   todayPnLPercent: number;
 }
 
+export interface Holding {
+  ticker: string;
+  exchange: string;
+  shares: number;
+  avgCost: number;
+  totalCost: number;
+}
+
 export function useTransactions() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(false);
@@ -126,4 +134,41 @@ export function computePositions(
   }
 
   return positions.sort((a, b) => b.totalValue - a.totalValue);
+}
+
+export function computeHoldings(
+  transactions: Transaction[]
+): Holding[] {
+  const byTicker = new Map<string, Transaction[]>();
+  for (const tx of transactions) {
+    const key = `${tx.ticker}.${tx.exchange}`;
+    if (!byTicker.has(key)) byTicker.set(key, []);
+    byTicker.get(key)!.push(tx);
+  }
+
+  const holdings: Holding[] = [];
+  for (const [key, txs] of byTicker) {
+    const [ticker, exchange] = key.split(".") as [string, string];
+    const shares = txs.reduce(
+      (acc, tx) => (tx.type === "BUY" ? acc + tx.quantity : acc - tx.quantity),
+      0
+    );
+    if (shares <= 0) continue;
+
+    const totalCost = txs.reduce(
+      (acc, tx) => (tx.type === "BUY" ? acc + tx.quantity * tx.price : acc - tx.quantity * tx.price),
+      0
+    );
+    const avgCost = totalCost / shares;
+
+    holdings.push({
+      ticker,
+      exchange,
+      shares,
+      avgCost,
+      totalCost,
+    });
+  }
+
+  return holdings.sort((a, b) => b.totalCost - a.totalCost);
 }

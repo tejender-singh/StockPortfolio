@@ -1,5 +1,9 @@
+"use client";
+
 import React from "react";
+import { useSelector } from "react-redux";
 import { formatINR } from "@/utils/formatters";
+import type { RootState } from "@/store";
 
 interface PortfolioTableProps {
   positions: {
@@ -8,16 +12,14 @@ interface PortfolioTableProps {
     shares: number;
     avgCost: number;
     totalCost: number;
-    currentPrice: number;
-    totalValue: number;
-    totalPnLPercent: number;
-    todayPnLPercent: number;
   }[];
 }
 
 export const PortfolioTable: React.FC<PortfolioTableProps> = ({
   positions,
 }) => {
+  const prices = useSelector((state: RootState) => state.prices.prices);
+
   if (positions.length === 0) {
     return (
       <section className="rounded-xl border border-foreground/20 bg-background p-6 shadow-sm">
@@ -60,29 +62,51 @@ export const PortfolioTable: React.FC<PortfolioTableProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-foreground/10">
-            {positions.map((pos) => (
-              <tr key={`${pos.ticker}.${pos.exchange}`} className="hover:bg-foreground/3 transition-colors">
-                <td className="py-3 text-sm font-medium text-foreground">
-                  {pos.ticker} ({pos.exchange})
-                </td>
-                <td className="py-3 text-sm text-foreground/70">{pos.shares}</td>
-                <td className="py-3 text-sm text-right text-foreground/70">
-                  {formatINR(pos.avgCost)}
-                </td>
-                <td className="py-3 text-sm text-right text-foreground/70">
-                  {formatINR(pos.currentPrice)}
-                </td>
-                <td className="py-3 text-sm text-right font-semibold text-foreground">
-                  {formatINR(pos.totalValue)}
-                </td>
-                <td className="py-3 text-sm text-right font-semibold">
-                  {pos.totalPnLPercent >= 0 ? "+" : ""}{pos.totalPnLPercent.toFixed(2)}%
-                </td>
-                <td className="py-3 text-sm text-right font-semibold">
-                  {pos.todayPnLPercent >= 0 ? "+" : ""}{pos.todayPnLPercent.toFixed(2)}%
-                </td>
-              </tr>
-            ))}
+            {positions.map((pos) => {
+              const key = `${pos.ticker}.${pos.exchange}`;
+              const market = prices[key];
+              const currentPrice = market?.price ?? 0;
+              const previousClose = market?.previousClose ?? currentPrice;
+
+              const totalValue = pos.shares * currentPrice;
+              const totalPnLPercent =
+                pos.avgCost > 0
+                  ? ((currentPrice - pos.avgCost) / pos.avgCost) * 100
+                  : 0;
+              const todayPnLPercent =
+                previousClose > 0
+                  ? ((currentPrice - previousClose) / previousClose) * 100
+                  : 0;
+
+              return (
+                <tr
+                  key={key}
+                  className="hover:bg-foreground/3 transition-colors"
+                >
+                  <td className="py-3 text-sm font-medium text-foreground">
+                    {pos.ticker} ({pos.exchange})
+                  </td>
+                  <td className="py-3 text-sm text-foreground/70">
+                    {pos.shares}
+                  </td>
+                  <td className="py-3 text-sm text-right text-foreground/70">
+                    {formatINR(pos.avgCost)}
+                  </td>
+                  <td className="py-3 text-sm text-right text-foreground/70">
+                    {formatINR(currentPrice)}
+                  </td>
+                  <td className="py-3 text-sm text-right font-semibold text-foreground">
+                    {formatINR(totalValue)}
+                  </td>
+                  <td className="py-3 text-sm text-right font-semibold">
+                    {totalPnLPercent >= 0 ? "+" : ""}{totalPnLPercent.toFixed(2)}%
+                  </td>
+                  <td className="py-3 text-sm text-right font-semibold">
+                    {todayPnLPercent >= 0 ? "+" : ""}{todayPnLPercent.toFixed(2)}%
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
