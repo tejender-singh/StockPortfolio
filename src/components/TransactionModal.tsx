@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { Modal } from "./Modal";
 
 interface TransactionModalProps {
   open: boolean;
@@ -68,26 +69,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-md"
-        onClick={onClose}
-      />
-      <div className="relative bg-background rounded-xl border border-foreground/20 p-6 shadow-lg w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300 backdrop-blur-none">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-foreground">Add Transaction</h2>
-          <button
-            onClick={onClose}
-            className="text-foreground/40 hover:text-foreground transition-colors"
-            aria-label="Close"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal title="Add transaction" onClose={onClose}>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {formError && (
@@ -95,13 +77,17 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           )}
 
           <div>
-            <label className="block text-xs font-medium text-foreground/70 mb-1">
+            <label htmlFor="tx-ticker" className="mb-1 block text-sm font-medium">
               Stock Symbol
             </label>
             <input
+              id="tx-ticker"
+              name="tx-ticker"
               type="text"
-              className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
-              placeholder="e.g. RELIANCE"
+              className="field"
+              placeholder="e.g. RELIANCE…"
+              autoComplete="off"
+              spellCheck={false}
               value={ticker}
               onChange={(e) => setTicker(e.target.value)}
               required
@@ -109,11 +95,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-foreground/70 mb-1">
+            <label htmlFor="tx-exchange" className="mb-1 block text-sm font-medium">
               Exchange
             </label>
             <select
-              className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
+              id="tx-exchange"
+              name="tx-exchange"
+              className="field"
               value={exchange}
               onChange={(e) => setExchange(e.target.value as "NSE" | "BSE")}
             >
@@ -123,11 +111,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-foreground/70 mb-1">
+            <label htmlFor="tx-type" className="mb-1 block text-sm font-medium">
               Type
             </label>
             <select
-              className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
+              id="tx-type"
+              name="tx-type"
+              className="field"
               value={type}
               onChange={(e) => setType(e.target.value as "BUY" | "SELL")}
             >
@@ -138,12 +128,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-foreground/70 mb-1">
+              <label htmlFor="tx-quantity" className="mb-1 block text-sm font-medium">
                 Quantity
               </label>
               <input
+                id="tx-quantity"
+                name="tx-quantity"
                 type="number"
-                className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
+                className="field"
                 placeholder="0"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
@@ -151,13 +143,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-foreground/70 mb-1">
+              <label htmlFor="tx-price" className="mb-1 block text-sm font-medium">
                 Price (₹)
               </label>
               <input
+                id="tx-price"
+                name="tx-price"
                 type="number"
                 step="0.01"
-                className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
+                className="field"
                 placeholder="0.00"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
@@ -167,12 +161,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-foreground/70 mb-1">
+            <label htmlFor="tx-date" className="mb-1 block text-sm font-medium">
               Date
             </label>
             <input
+              id="tx-date"
+              name="tx-date"
               type="date"
-              className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
+              className="field"
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
@@ -182,12 +178,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded bg-action px-4 py-2 text-white font-medium shadow-sm hover:bg-action/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="btn btn-primary w-full"
           >
-            {loading ? "Saving..." : "Save Transaction"}
+            {loading ? "Saving…" : "Save Transaction"}
           </button>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };

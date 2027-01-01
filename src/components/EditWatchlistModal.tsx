@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { Modal } from "./Modal";
 
 interface EditWatchlistModalProps {
   open: boolean;
@@ -46,26 +47,7 @@ export const EditWatchlistModal: React.FC<EditWatchlistModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-md"
-        onClick={onClose}
-      />
-      <div className="relative bg-background rounded-xl border border-foreground/20 p-6 shadow-lg w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300 backdrop-blur-none">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-foreground">Edit Buy Price</h2>
-          <button
-            onClick={onClose}
-            className="text-foreground/40 hover:text-foreground transition-colors"
-            aria-label="Close"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal title="Edit target price" onClose={onClose}>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {formError && (
@@ -73,25 +55,27 @@ export const EditWatchlistModal: React.FC<EditWatchlistModalProps> = ({
           )}
 
           <div>
-            <label className="block text-xs font-medium text-foreground/70 mb-1">
+            <p className="mb-1 text-sm font-medium">
               Stock
-            </label>
+            </p>
             <p className="text-sm font-mono text-foreground">
               {item.ticker} ({item.exchange})
             </p>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-foreground/70 mb-1">
+            <label htmlFor="edit-target" className="mb-1 block text-sm font-medium">
               Target Buy Price (₹)
             </label>
-            <p className="text-xs text-foreground/40 mb-1">
+            <p className="mb-1 text-sm text-muted">
               Leave empty to clear the target price
             </p>
             <input
+              id="edit-target"
+              name="edit-target"
               type="number"
               step="0.01"
-              className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
+              className="field"
               placeholder="0.00"
               value={buyPrice}
               onChange={(e) => setBuyPrice(e.target.value)}
@@ -102,20 +86,19 @@ export const EditWatchlistModal: React.FC<EditWatchlistModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-md border border-foreground/20 bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-foreground/5 transition-colors"
+              className="btn btn-secondary flex-1"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 rounded-md bg-action px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-action/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="btn btn-primary flex-1"
             >
               {loading ? "Saving…" : "Save"}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };

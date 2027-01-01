@@ -21,9 +21,9 @@ export const AddToWatchlistButton: React.FC = () => {
     <div>
       <button
         onClick={() => setOpen(true)}
-        className="inline-flex items-center justify-center gap-2 rounded-md border border-foreground/20 bg-action px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-action/90 transition-all"
+        className="btn btn-primary"
       >
-        + Add to Watchlist
+        Add to watchlist
       </button>
       <WatchlistModal
         open={open}

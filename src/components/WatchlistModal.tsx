@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { Modal } from "./Modal";
 
 interface WatchlistModalProps {
   open: boolean;
@@ -57,26 +58,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-md"
-        onClick={onClose}
-      />
-      <div className="relative bg-background rounded-xl border border-foreground/20 p-6 shadow-lg w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300 backdrop-blur-none">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-foreground">Add to Watchlist</h2>
-          <button
-            onClick={onClose}
-            className="text-foreground/40 hover:text-foreground transition-colors"
-            aria-label="Close"
-          >
-            ✕
-          </button>
-        </div>
+    <Modal title="Add to watchlist" onClose={onClose}>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {formError && (
@@ -84,13 +66,17 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
           )}
 
           <div>
-            <label className="block text-xs font-medium text-foreground/70 mb-1">
+            <label htmlFor="watch-ticker" className="mb-1 block text-sm font-medium">
               Stock Symbol
             </label>
             <input
+              id="watch-ticker"
+              name="watch-ticker"
               type="text"
-              className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
-              placeholder="e.g. RELIANCE"
+              className="field"
+              placeholder="e.g. RELIANCE…"
+              autoComplete="off"
+              spellCheck={false}
               value={ticker}
               onChange={(e) => setTicker(e.target.value)}
               required
@@ -98,11 +84,13 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-foreground/70 mb-1">
+            <label htmlFor="watch-exchange" className="mb-1 block text-sm font-medium">
               Exchange
             </label>
             <select
-              className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
+              id="watch-exchange"
+              name="watch-exchange"
+              className="field"
               value={exchange}
               onChange={(e) => setExchange(e.target.value as "NSE" | "BSE")}
             >
@@ -112,16 +100,18 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-foreground/70 mb-1">
+            <label htmlFor="watch-target" className="mb-1 block text-sm font-medium">
               Target Buy Price (₹) — optional
             </label>
-            <p className="text-xs text-foreground/40 mb-1">
+            <p className="mb-1 text-sm text-muted">
               The price at which you plan to buy this stock
             </p>
             <input
+              id="watch-target"
+              name="watch-target"
               type="number"
               step="0.01"
-              className="w-full rounded border border-foreground/20 bg-background px-3 py-2 text-foreground focus:border-action focus:ring-1 focus:ring-action outline-none"
+              className="field"
               placeholder="0.00"
               value={buyPrice}
               onChange={(e) => setBuyPrice(e.target.value)}
@@ -131,12 +121,11 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded bg-action px-4 py-2 text-white font-medium shadow-sm hover:bg-action/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="btn btn-primary w-full"
           >
             {loading ? "Adding…" : "Add to Watchlist"}
           </button>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };

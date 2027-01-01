@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Claude Code (local skills and settings)
 .claude/
+
+# design checker output (screenshots of real holdings)
+.taste-skill/

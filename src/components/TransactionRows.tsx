@@ -40,7 +40,7 @@ export const TransactionRows: React.FC<TransactionRowsProps> = ({
   entries,
   currentPrice,
 }) => (
-  <div id={id} className="overflow-x-auto border-l-2 border-foreground/15 pl-4">
+  <div id={id} className="relative overflow-x-auto border-l-2 border-line pl-4">
     <table className="w-full border-collapse whitespace-nowrap text-left tabular-nums">
       <caption className="sr-only">Transactions for {ticker}</caption>
       <thead>
@@ -49,26 +49,26 @@ export const TransactionRows: React.FC<TransactionRowsProps> = ({
             <th
               key={heading}
               scope="col"
-              className={`py-2 pr-4 text-xs font-semibold uppercase tracking-wider text-foreground/50 ${i > 1 ? "text-right" : ""}`}
+              className={`py-2 pr-4 text-sm font-medium text-muted ${i > 1 ? "text-right" : ""}`}
             >
               {heading}
             </th>
           ))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-foreground/10">
+      <tbody className="divide-y divide-line">
         {entries.map((entry) => {
           const { tx, cost } = entry;
           const pnl = pnlFor(entry, currentPrice);
           const note = quantityNote(entry);
           const noCost = tx.type === "SELL" && pnl === null;
           return (
-            <tr key={tx.id} className="text-sm text-foreground/70">
+            <tr key={tx.id} className="text-sm">
               <td className="py-2 pr-4">{dateFormat.format(new Date(tx.date))}</td>
               <td className="py-2 pr-4">{tx.type === "BUY" ? "Buy" : "Sell"}</td>
               <td className="py-2 pr-4 text-right">
                 {quantityFormat.format(Number(tx.quantity))}
-                {note && <span className="text-foreground/50"> ({note})</span>}
+                {note && <span className="text-muted"> ({note})</span>}
               </td>
               <td className="py-2 pr-4 text-right">{formatINR(Number(tx.price))}</td>
               <td className="py-2 pr-4 text-right">{noCost ? "—" : formatINR(cost)}</td>
