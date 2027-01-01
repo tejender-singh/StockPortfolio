@@ -1,0 +1,91 @@
+import React from "react";
+import { formatINR } from "@/utils/formatters";
+
+interface PortfolioTableProps {
+  positions: {
+    ticker: string;
+    exchange: string;
+    shares: number;
+    avgCost: number;
+    totalCost: number;
+    currentPrice: number;
+    totalValue: number;
+    totalPnLPercent: number;
+    todayPnLPercent: number;
+  }[];
+}
+
+export const PortfolioTable: React.FC<PortfolioTableProps> = ({
+  positions,
+}) => {
+  if (positions.length === 0) {
+    return (
+      <section className="rounded-xl border border-foreground/20 bg-background p-6 shadow-sm">
+        <h3 className="text-sm font-semibold text-foreground mb-4">Portfolio</h3>
+        <p className="text-sm text-foreground/50">
+          No positions yet. Add your first transaction to get started.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="rounded-xl border border-foreground/20 bg-background p-6 shadow-sm">
+      <h3 className="text-sm font-semibold text-foreground mb-4">Portfolio</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-foreground/10">
+              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider">
+                Stock
+              </th>
+              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider">
+                Shares
+              </th>
+              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider text-right">
+                Avg Cost
+              </th>
+              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider text-right">
+                Current Price
+              </th>
+              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider text-right">
+                Total Value
+              </th>
+              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider text-right">
+                Total P&L
+              </th>
+              <th className="pb-3 text-xs font-semibold text-foreground/50 uppercase tracking-wider text-right">
+                Today P&L
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-foreground/10">
+            {positions.map((pos) => (
+              <tr key={`${pos.ticker}.${pos.exchange}`} className="hover:bg-foreground/3 transition-colors">
+                <td className="py-3 text-sm font-medium text-foreground">
+                  {pos.ticker} ({pos.exchange})
+                </td>
+                <td className="py-3 text-sm text-foreground/70">{pos.shares}</td>
+                <td className="py-3 text-sm text-right text-foreground/70">
+                  {formatINR(pos.avgCost)}
+                </td>
+                <td className="py-3 text-sm text-right text-foreground/70">
+                  {formatINR(pos.currentPrice)}
+                </td>
+                <td className="py-3 text-sm text-right font-semibold text-foreground">
+                  {formatINR(pos.totalValue)}
+                </td>
+                <td className="py-3 text-sm text-right font-semibold">
+                  {pos.totalPnLPercent >= 0 ? "+" : ""}{pos.totalPnLPercent.toFixed(2)}%
+                </td>
+                <td className="py-3 text-sm text-right font-semibold">
+                  {pos.todayPnLPercent >= 0 ? "+" : ""}{pos.todayPnLPercent.toFixed(2)}%
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+};

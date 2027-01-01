@@ -21,10 +21,12 @@ export async function GET(request: Request) {
   }
 
   // TODO: implement quote fetch (e.g. yfinance) with caching
+  // previousClose is included for today's P&L calculation
   return NextResponse.json({
     ticker,
     exchange: getExchangeFromTicker(ticker),
     price: null,
+    previousClose: null,
     currency: "INR",
     fetchedAt: null,
     note: "Implement market data fetch here",
