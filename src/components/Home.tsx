@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
@@ -11,7 +11,7 @@ import { PortfolioTable } from "./PortfolioTable";
 import { PriceFetcher } from "./PriceFetcher";
 import { useTransactions } from "@/hooks/useTransactions";
 import { computeHoldings } from "@/hooks/useTransactions";
-import { getExchangeFromTicker } from "@/utils/tickers";
+import { formatTickerForYahoo } from "@/utils/tickers";
 import type { RootState } from "@/store";
 
 export const Home: React.FC = () => {
@@ -35,16 +35,19 @@ export const Home: React.FC = () => {
     setHoldings(computed);
   }, [transactions]);
 
-  const uniqueTickers = [
-    ...new Set(
-      transactions
-        .filter((tx) => tx.type === "BUY")
-        .map((tx) => `${tx.ticker}.${getExchangeFromTicker(tx.ticker)}`)
-    ),
-  ];
+  const uniqueTickers = useMemo(
+    () =>
+      [...new Set(
+        transactions
+          .filter((tx) => tx.type === "BUY")
+          .map((tx) => formatTickerForYahoo(tx.ticker, tx.exchange as 'NSE' | 'BSE'))
+      )],
+    [transactions]
+  );
 
   const totalValue = holdings.reduce((acc, pos) => {
-    const market = prices[`${pos.ticker}.${pos.exchange}`];
+    const key = formatTickerForYahoo(pos.ticker, pos.exchange as 'NSE' | 'BSE');
+    const market = prices[key];
     const currentPrice = market?.price ?? 0;
     return acc + pos.shares * currentPrice;
   }, 0);

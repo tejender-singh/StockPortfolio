@@ -3,6 +3,7 @@
 import React from "react";
 import { useSelector } from "react-redux";
 import { formatINR } from "@/utils/formatters";
+import { formatTickerForYahoo } from "@/utils/tickers";
 import type { RootState } from "@/store";
 
 interface PortfolioTableProps {
@@ -63,7 +64,7 @@ export const PortfolioTable: React.FC<PortfolioTableProps> = ({
           </thead>
           <tbody className="divide-y divide-foreground/10">
             {positions.map((pos) => {
-              const key = `${pos.ticker}.${pos.exchange}`;
+              const key = formatTickerForYahoo(pos.ticker, pos.exchange as 'NSE' | 'BSE');
               const market = prices[key];
               const currentPrice = market?.price ?? 0;
               const previousClose = market?.previousClose ?? currentPrice;

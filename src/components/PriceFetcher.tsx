@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setPrices } from "@/store/slices/pricesSlice";
+import type { RootState } from "@/store";
 
 interface PriceFetcherProps {
   tickers: string[];
@@ -10,14 +11,19 @@ interface PriceFetcherProps {
 
 export const PriceFetcher: React.FC<PriceFetcherProps> = ({ tickers }) => {
   const dispatch = useDispatch();
+  const prices = useSelector((state: RootState) => state.prices.prices);
 
   useEffect(() => {
     if (tickers.length === 0) return;
 
+    // Skip fetching if all tickers already have prices in Redux
+    const allCached = tickers.every((t) => !!prices[t]);
+    if (allCached) return;
+
     let mounted = true;
 
     const fetchPrices = async () => {
-      const prices: Record<string, {
+      const pricesToUpdate: Record<string, {
         price: number;
         previousClose: number;
         currency: string;
@@ -25,11 +31,15 @@ export const PriceFetcher: React.FC<PriceFetcherProps> = ({ tickers }) => {
       }> = {};
 
       for (const ticker of tickers) {
+        // Skip if already cached
+        if (prices[ticker]) continue;
+
         try {
-          const res = await fetch(`/api/quotes?ticker=${ticker}`);
+          const encodedTicker = encodeURIComponent(ticker);
+          const res = await fetch(`/api/quotes?ticker=${encodedTicker}`);
           if (res.ok) {
             const json = await res.json();
-            prices[ticker] = {
+            pricesToUpdate[ticker] = {
               price: json.price ?? 0,
               previousClose: json.previousClose ?? json.price ?? 0,
               currency: json.currency ?? "INR",
@@ -41,8 +51,8 @@ export const PriceFetcher: React.FC<PriceFetcherProps> = ({ tickers }) => {
         }
       }
 
-      if (mounted) {
-        dispatch(setPrices({ prices }));
+      if (mounted && Object.keys(pricesToUpdate).length > 0) {
+        dispatch(setPrices({ prices: pricesToUpdate }));
       }
     };
 
@@ -50,7 +60,7 @@ export const PriceFetcher: React.FC<PriceFetcherProps> = ({ tickers }) => {
     return () => {
       mounted = false;
     };
-  }, [tickers, dispatch]);
+  }, [tickers, dispatch, prices]);
 
   return null;
 };

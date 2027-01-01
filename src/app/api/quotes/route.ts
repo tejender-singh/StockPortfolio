@@ -12,6 +12,10 @@ import { getExchangeFromTicker } from "@/utils/tickers";
  */
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
+// Approximate USD → INR rate. Yahoo Finance occasionally returns USD for Indian
+// tickers; NSE/BSE trade in INR. Update this or fetch from a forex API in production.
+const USD_TO_INR = 83.50;
+
 interface QuoteCacheEntry {
   price: number;
   previousClose: number;
@@ -56,9 +60,16 @@ async function fetchYahooFinanceQuote(ticker: string) {
   }
 
   const meta = result.meta;
-  const price = meta.regularMarketPrice ?? meta.previousClose ?? 0;
-  const previousClose = meta.previousClose ?? price;
-  const currency = meta.currency ?? "INR";
+  let price = meta.regularMarketPrice ?? meta.previousClose ?? 0;
+  let previousClose = meta.previousClose ?? price;
+  let currency = meta.currency ?? "INR";
+
+  // Yahoo Finance occasionally returns USD for Indian tickers. NSE/BSE trade in INR.
+  if (currency === "USD") {
+    price = price * USD_TO_INR;
+    previousClose = previousClose * USD_TO_INR;
+    currency = "INR";
+  }
 
   return { price, previousClose, currency };
 }
