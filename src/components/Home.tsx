@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo } from "react";
 import { useSelector } from "react-redux";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
@@ -11,22 +11,21 @@ import { PortfolioTable } from "./PortfolioTable";
 import { PriceFetcher } from "./PriceFetcher";
 import { useTransactions } from "@/hooks/useTransactions";
 import { useWatchlist } from "@/hooks/useWatchlist";
-import { computeHoldings } from "@/hooks/useTransactions";
+import { buildLedgers } from "@/lib/ledger";
 import { formatTickerForYahoo } from "@/utils/tickers";
 import type { RootState } from "@/store";
 
 export const Home: React.FC = () => {
-  const { transactions, loading: txLoading, error, fetchTransactions } = useTransactions();
+  const {
+    transactions,
+    loading: txLoading,
+    saving,
+    error,
+    fetchTransactions,
+    addTransaction,
+  } = useTransactions();
   const { items: watchlistItems, loading: wlLoading, fetchWatchlist } = useWatchlist();
   const prices = useSelector((state: RootState) => state.prices.prices);
-
-  const [holdings, setHoldings] = useState<{
-    ticker: string;
-    exchange: string;
-    shares: number;
-    avgCost: number;
-    totalCost: number;
-  }[]>([]);
 
   useEffect(() => {
     fetchTransactions();
@@ -36,19 +35,13 @@ export const Home: React.FC = () => {
     fetchWatchlist();
   }, [fetchWatchlist]);
 
-  useEffect(() => {
-    const computed = computeHoldings(transactions);
-    setHoldings(computed);
-  }, [transactions]);
+  const ledgers = useMemo(() => buildLedgers(transactions), [transactions]);
+  const holdings = useMemo(() => ledgers.filter((l) => l.shares > 0), [ledgers]);
+  const closed = useMemo(() => ledgers.filter((l) => l.shares === 0), [ledgers]);
 
   const portfolioTickers = useMemo(
-    () =>
-      [...new Set(
-        transactions
-          .filter((tx) => tx.type === "BUY")
-          .map((tx) => formatTickerForYahoo(tx.ticker, tx.exchange as 'NSE' | 'BSE'))
-      )],
-    [transactions]
+    () => holdings.map((l) => formatTickerForYahoo(l.ticker, l.exchange as "NSE" | "BSE")),
+    [holdings]
   );
 
   const watchlistTickers = useMemo(
@@ -64,14 +57,23 @@ export const Home: React.FC = () => {
     [portfolioTickers, watchlistTickers]
   );
 
-  const totalValue = holdings.reduce((acc, pos) => {
-    const key = formatTickerForYahoo(pos.ticker, pos.exchange as 'NSE' | 'BSE');
-    const market = prices[key];
-    const currentPrice = market?.price ?? 0;
-    return acc + pos.shares * currentPrice;
-  }, 0);
-
-  const totalCost = holdings.reduce((acc, pos) => acc + pos.totalCost, 0);
+  // A stock with no price yet is left out of value and unrealised P&L.
+  let totalValue = 0;
+  let totalCost = 0;
+  let pricedCost = 0;
+  const unpriced: string[] = [];
+  for (const holding of holdings) {
+    const key = formatTickerForYahoo(holding.ticker, holding.exchange as "NSE" | "BSE");
+    const price = prices[key]?.price;
+    totalCost += holding.totalCost;
+    if (price) {
+      totalValue += holding.shares * price;
+      pricedCost += holding.totalCost;
+    } else {
+      unpriced.push(holding.ticker);
+    }
+  }
+  const realisedPnL = ledgers.reduce((acc, l) => acc + l.realisedPnL, 0);
 
   return (
     <div className="min-h-screen bg-background font-sans">
@@ -90,8 +92,19 @@ export const Home: React.FC = () => {
                 {error}
               </p>
             )}
-            <PortfolioSummary totalValue={totalValue} totalCost={totalCost} />
-            <PortfolioTable positions={holdings} />
+            <PortfolioSummary
+              totalValue={totalValue}
+              totalCost={totalCost}
+              pricedCost={pricedCost}
+              realisedPnL={realisedPnL}
+              unpriced={unpriced}
+            />
+            <PortfolioTable
+              positions={holdings}
+              closed={closed}
+              onAdd={addTransaction}
+              saving={saving}
+            />
             <Watchlist items={watchlistItems} />
           </>
         )}

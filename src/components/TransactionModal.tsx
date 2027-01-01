@@ -62,8 +62,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setPrice("");
       setDate("");
       onClose();
-    } catch {
-      setFormError("Failed to save transaction. Try again.");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Failed to save transaction. Try again.");
     }
   };
 
@@ -91,7 +91,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {formError && (
-            <p className="text-sm text-loss">{formError}</p>
+            <p className="text-sm text-loss" role="alert">{formError}</p>
           )}
 
           <div>

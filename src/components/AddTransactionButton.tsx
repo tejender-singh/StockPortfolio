@@ -2,21 +2,20 @@
 
 import React, { useState } from "react";
 import { TransactionModal } from "./TransactionModal";
-import { useTransactions } from "@/hooks/useTransactions";
+import type { Transaction } from "@/lib/ledger";
 
-export const AddTransactionButton: React.FC = () => {
+export type NewTransaction = Omit<Transaction, "id" | "created_at">;
+
+export interface AddTransactionButtonProps {
+  onAdd: (tx: NewTransaction) => Promise<void>;
+  saving: boolean;
+}
+
+export const AddTransactionButton: React.FC<AddTransactionButtonProps> = ({ onAdd, saving }) => {
   const [open, setOpen] = useState(false);
-  const { addTransaction, loading, error } = useTransactions();
 
-  const handleSubmit = async (tx: {
-    ticker: string;
-    exchange: string;
-    type: "BUY" | "SELL";
-    quantity: number;
-    price: number;
-    date: string;
-  }) => {
-    await addTransaction(tx);
+  const handleSubmit = async (tx: NewTransaction) => {
+    await onAdd(tx);
     setOpen(false);
   };
 
@@ -32,13 +31,8 @@ export const AddTransactionButton: React.FC = () => {
         open={open}
         onClose={() => setOpen(false)}
         onSubmit={handleSubmit}
-        loading={loading}
+        loading={saving}
       />
-      {error && (
-        <p className="text-sm text-loss mt-2 text-center">
-          {error}
-        </p>
-      )}
     </div>
   );
 };
