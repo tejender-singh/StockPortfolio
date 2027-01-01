@@ -74,10 +74,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       aria-modal="true"
     >
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm"
+        className="fixed inset-0 bg-black/40 backdrop-blur-md"
         onClick={onClose}
       />
-      <div className="bg-background rounded-xl border border-foreground/20 p-6 shadow-lg w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300">
+      <div className="relative bg-background rounded-xl border border-foreground/20 p-6 shadow-lg w-full max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300 backdrop-blur-none">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold text-foreground">Add Transaction</h2>
           <button
