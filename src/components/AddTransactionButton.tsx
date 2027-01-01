@@ -2,9 +2,23 @@
 
 import React, { useState } from "react";
 import { TransactionModal } from "./TransactionModal";
+import { useTransactions } from "@/hooks/useTransactions";
 
 export const AddTransactionButton: React.FC = () => {
   const [open, setOpen] = useState(false);
+  const { addTransaction, loading, error } = useTransactions();
+
+  const handleSubmit = async (tx: {
+    ticker: string;
+    exchange: string;
+    type: "BUY" | "SELL";
+    quantity: number;
+    price: number;
+    date: string;
+  }) => {
+    await addTransaction(tx);
+    setOpen(false);
+  };
 
   return (
     <div>
@@ -17,11 +31,14 @@ export const AddTransactionButton: React.FC = () => {
       <TransactionModal
         open={open}
         onClose={() => setOpen(false)}
-        onSubmit={async () => {
-          // Hook will handle submission; placeholder kept for standalone use
-        }}
-        loading={false}
+        onSubmit={handleSubmit}
+        loading={loading}
       />
+      {error && (
+        <p className="text-sm text-loss mt-2 text-center">
+          {error}
+        </p>
+      )}
     </div>
   );
 };
