@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { supabaseAdmin } from "@/lib/supabase.server";
+import { getSupabaseAdmin } from "@/lib/supabase.server";
 
 export async function GET() {
+  const supabaseAdmin = getSupabaseAdmin();
   const { data, error } = await supabaseAdmin
     .from("transactions")
     .select("*")
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "type must be BUY or SELL" }, { status: 400 });
   }
 
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await getSupabaseAdmin()
     .from("transactions")
     .insert([{ ticker, exchange, type, quantity, price, date }])
     .select()
