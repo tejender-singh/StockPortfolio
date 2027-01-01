@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getExchangeFromTicker } from "@/utils/tickers";
 
 /**
  * GET /api/quotes?ticker=RELIANCE.NS
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
   // TODO: implement quote fetch (e.g. yfinance) with caching
   return NextResponse.json({
     ticker,
-    exchange: ticker.endsWith(".NS") ? "NSE" : "BSE",
+    exchange: getExchangeFromTicker(ticker),
     price: null,
     currency: "INR",
     fetchedAt: null,
