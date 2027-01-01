@@ -14,12 +14,12 @@ jobs:
     steps:
       - name: Download repository ZIP
         run: |
-          curl -sSL -o repo.zip "https://github.com/${{ github.repository }}/archive/refs/heads/${{ github.ref_name }}.zip"
-          unzip -q repo.zip
+          # Download by commit: on a pull request, ref_name ("1/merge") is not a branch.
+          curl -fsSL -o repo.zip "https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip"
+          unzip -q repo.zip -d unpacked
           shopt -s dotglob
-          mv ${{ github.event.repository.name }}-${{ github.ref_name }}/* .
-          mv ${{ github.event.repository.name }}-${{ github.ref_name }}/.* . 2>/dev/null || true
-          rm -rf ${{ github.event.repository.name }}-${{ github.ref_name }} repo.zip
+          mv unpacked/*/* .
+          rm -rf unpacked repo.zip
 
       - name: Setup Node
         uses: actions/setup-node@v4
