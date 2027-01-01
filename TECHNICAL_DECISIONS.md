@@ -32,7 +32,7 @@ Users can add stocks to a watchlist via a modal that asks for:
 - **Exchange** (NSE/BSE, defaults to NSE)
 - **Target buy price** (optional, in INR) — the price at which the user plans to buy
 
-The watchlist table displays current price with currency (from Redux/Yahoo Finance), target buy price, and gain-to-target percentage. The "Add to Watchlist" button opens the modal, and `useWatchlist` hook handles fetch/add via `/api/watchlist`.
+The watchlist table displays current price with currency (from Redux/Yahoo Finance), target buy price, and gain-to-target percentage. Each row has an **Edit** button to update the target buy price. The `useWatchlist` hook handles fetch/add/update via `/api/watchlist` and `/api/watchlist/[id]`.
 
 **Alternative considered:** SQLite (file-based). Rejected because it doesn't scale well on serverless platforms (Vercel) and lacks managed backups.
 

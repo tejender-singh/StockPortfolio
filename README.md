@@ -14,7 +14,7 @@ A personal stock portfolio dashboard for tracking Indian stocks (NSE & BSE). Bui
 - **Portfolio table** — view all holdings with shares, average cost, current price, total value, total P&L %, and today's P&L %
 - **Summary cards** — total portfolio value, total cost, unrealized P&L, and P&L percentage with profit/loss color coding
 - **Live prices** — real-time stock quotes from Yahoo Finance (with automatic USD→INR conversion using live forex rates)
-- **Watchlist** — database-backed NSE watchlist with target buy price and gain-to-target tracking
+- **Watchlist** — database-backed watchlist (NSE/BSE) with target buy price, gain-to-target tracking, and editable target price
 - **Color scheme** — custom palette: `#EAE6E5` background, `#12130F` text, `#1E91D6` actions, `#8FCB9B` profit, `#9E2A2B` loss
 
 ## Tech Stack
@@ -150,13 +150,14 @@ src/
     TransactionModal.tsx# Add transaction form (popup)
     PortfolioTable.tsx  # Holdings table with P&L coloring + Add Transaction button in header
     PortfolioSummary.tsx# Summary cards (value, cost, P&L)
-    Watchlist.tsx       # Database-backed watchlist with target buy price
+    Watchlist.tsx       # Database-backed watchlist table with edit buy price
     WatchlistModal.tsx  # Add to watchlist form (popup)
+    EditWatchlistModal.tsx  # Edit target buy price form (popup)
     AddToWatchlistButton.tsx  # Button + modal trigger
     PriceFetcher.tsx    # Fetches prices from API and dispatches to Redux
   hooks/
     useTransactions.ts  # Fetch/add transactions, compute holdings
-    useWatchlist.ts     # Fetch/add watchlist items
+    useWatchlist.ts     # Fetch/add/update watchlist items
   store/
     index.ts            # Redux Toolkit store
     slices/
